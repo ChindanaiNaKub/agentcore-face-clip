@@ -7,5 +7,7 @@ __pycache__/
 .DS_Store
 *.log
 models/
-out/frames/
-out/*.mp4
+out/
+testdata/prab.jpeg
+testdata/downloads/lamine_yamal_*.mp4
+testdata/downloads/tears_of_steel_4s.mp4

@@ -58,3 +58,30 @@ The MIT license does not override the licenses below.
 - Source: https://www.youtube.com/watch?v=R6MlUcmOul8
 - License: CC BY 3.0, https://creativecommons.org/licenses/by/3.0/
 - Changes: Excerpted 00:00:31–00:00:33, scaled to 640×266, encoded at 24 fps as H.264/AAC.
+
+## prab.jpeg
+
+- Subject: Prab (repo owner)
+- Creator: Prab
+- Source: Supplied by the repo owner for this project's testing
+- License: Used with the owner's consent for project testing only
+- Changes: None
+
+## downloads/lamine_yamal_reference.mp4
+
+- Subject: Lamine Yamal
+- Creator: TikTok user `@the_special1_`
+- Source: https://www.tiktok.com/@the_special1_/video/7696784933112565023
+- License: Copyrighted by its creator. Not licensed to this project. Reference clip for local agent testing only. Obtain creator permission before any other use or distribution.
+- Changes: None. 8.3 seconds, 207 frames, 720×896, 25 fps.
+
+## downloads/lamine_yamal_75f.mp4
+
+- Derived from `lamine_yamal_reference.mp4`.
+- Changes: First 75 frames kept (3 seconds) so the synchronous AgentCore invocation fits the measured 600-second session limit.
+
+## downloads/lamine_yamal_trim.mp4
+
+- Derived from `lamine_yamal_reference.mp4`.
+- Changes: First 20 frames kept. Originally a record of the old 20-frame cap; now also used for quick local and cloud checks.
+

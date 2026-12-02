@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Face insertion agent — the 2-hour brief</title>
+<style>
+  :root {
+    --bg: #0b0e13;
+    --panel: #121722;
+    --panel-2: #171d2a;
+    --line: #243044;
+    --ink: #e9eef6;
+    --muted: #93a2b8;
+    --mint: #6ee7b7;
+    --amber: #fbbf24;
+    --violet: #a78bfa;
+    --rose: #fb7185;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.6 var(--sans);
+    background-image:
+      radial-gradient(900px 500px at 85% -10%, rgba(110,231,183,.10), transparent 60%),
+      radial-gradient(700px 400px at 0% 0%, rgba(167,139,250,.10), transparent 55%);
+  }
+  a { color: var(--mint); }
+  code, pre, kbd { font-family: var(--mono); }
+  code { font-size: .9em; background: #0d1420; border: 1px solid var(--line); padding: 1px 5px; border-radius: 5px; }
+  pre { margin: 0; padding: 14px 16px; background: #0a0f18; border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; font-size: 13px; line-height: 1.6; }
+  pre code { background: none; border: 0; padding: 0; }
+
+  /* top bar */
+  .top { position: sticky; top: 0; z-index: 30; backdrop-filter: blur(10px); background: rgba(11,14,19,.85); border-bottom: 1px solid var(--line); }
+  .top-in { max-width: 1240px; margin: 0 auto; padding: 10px 22px; display: flex; align-items: center; gap: 16px; }
+  .brand { font-weight: 700; letter-spacing: .2px; font-size: 14px; white-space: nowrap; }
+  .brand span { color: var(--mint); }
+  .progress { flex: 1; height: 4px; background: #1b2332; border-radius: 99px; overflow: hidden; }
+  .progress i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--mint), var(--violet)); transition: width .1s linear; }
+  .switch { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+  .switch input { accent-color: var(--mint); width: 16px; height: 16px; }
+
+  .shell { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 40px; padding: 34px 22px 90px; }
+  nav.side { position: sticky; top: 78px; align-self: start; font-size: 13.5px; }
+  nav.side p { margin: 0 0 10px; color: var(--muted); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+  nav.side a { display: block; color: #b8c4d5; text-decoration: none; padding: 6px 10px; border-left: 2px solid #202a3b; margin-bottom: 2px; }
+  nav.side a:hover { color: var(--ink); }
+  nav.side a.on { color: var(--mint); border-left-color: var(--mint); background: rgba(110,231,183,.06); }
+  main { min-width: 0; }
+
+  section { padding: 26px 0 46px; border-bottom: 1px solid #1a2331; scroll-margin-top: 62px; }
+  section:last-of-type { border-bottom: 0; }
+  .eyebrow { color: var(--mint); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; margin: 0 0 8px; }
+  h1 { font-size: clamp(30px, 4.4vw, 46px); line-height: 1.1; margin: 0 0 14px; letter-spacing: -.5px; }
+  h2 { font-size: 27px; margin: 0 0 8px; letter-spacing: -.3px; }
+  h3 { font-size: 16px; margin: 0 0 6px; }
+  .lede { color: #c2ccdb; font-size: 18px; max-width: 66ch; margin: 0 0 18px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13.5px; }
+  .grid { display: grid; gap: 14px; }
+  .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (max-width: 980px) { .shell { grid-template-columns: 1fr; gap: 18px; } nav.side { position: static; display: flex; flex-wrap: wrap; padding-bottom: 6px; } nav.side p { display: none; } nav.side a { border-left: 0; border-bottom: 2px solid #202a3b; } nav.side a.on { border-bottom-color: var(--mint); } .g3, .g2 { grid-template-columns: 1fr; } }
+
+  .hero-stats { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 22px; }
+  .chip { border: 1px solid var(--line); background: var(--panel); border-radius: 99px; padding: 6px 12px; font-size: 13px; color: #c9d4e3; }
+  .chip b { color: var(--ink); }
+
+  .card { border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 16px; }
+  .card p:last-child { margin-bottom: 0; }
+
+  .say { display: none; margin-top: 12px; padding: 10px 12px; border-left: 3px solid var(--amber); background: rgba(251,191,36,.06); color: #e6d9b8; font-size: 13.5px; border-radius: 0 8px 8px 0; }
+  .say::before { content: "SAY THIS"; display: block; font: 600 10px/1 var(--mono); letter-spacing: .12em; color: var(--amber); margin-bottom: 5px; }
+  body.notes .say { display: block; }
+
+  /* pipeline stepper */
+  .steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin: 18px 0 14px; }
+  @media (max-width: 760px) { .steps { grid-template-columns: repeat(3, 1fr); } }
+  .step { text-align: left; cursor: pointer; border: 1px solid var(--line); background: var(--panel); color: #c7d2e1; border-radius: 10px; padding: 11px 10px; font: inherit; font-size: 13px; }
+  .step b { display: block; color: var(--mint); font: 600 11px/1 var(--mono); margin-bottom: 6px; }
+  .step.on { border-color: var(--mint); background: rgba(110,231,183,.08); color: var(--ink); }
+  .step-detail { border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; background: var(--panel); min-height: 132px; }
+  .step-detail h3 { font-size: 18px; }
+  .step-detail p { margin: 0 0 8px; color: #c6d0de; max-width: 78ch; }
+  .step-detail [data-why] { color: var(--muted); font-size: 14px; }
+
+  /* tech cards */
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 14px; }
+  .filters button { cursor: pointer; font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 99px; border: 1px solid var(--line); background: transparent; color: #b9c5d6; }
+  .filters button.on { background: var(--mint); border-color: var(--mint); color: #06110c; font-weight: 600; }
+  .tech { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 760px) { .tech { grid-template-columns: 1fr; } }
+  .tech .card { padding: 14px 16px; }
+  .tech .card h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .tech .card h3 span { font: 600 10px/1 var(--mono); letter-spacing: .1em; color: var(--muted); text-transform: uppercase; white-space: nowrap; }
+  .tech .card p { margin: 0; font-size: 14px; color: #c2ccdb; }
+  .tech .card em { color: var(--amber); font-style: normal; }
+
+  /* lab */
+  .lab { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 900px) { .lab { grid-template-columns: 1fr; } }
+  .stage-wrap { border: 1px solid var(--line); background: #0a0f18; border-radius: 12px; padding: 10px; }
+  .stage { width: 100%; display: block; border-radius: 8px; background: #0e1420; }
+  .lab-controls { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .lab-controls button, .mode button { cursor: pointer; font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); }
+  .lab-controls button:disabled { opacity: .35; cursor: default; }
+  .lab-controls span { font-size: 13px; color: var(--muted); margin-left: auto; }
+  .mode { display: flex; gap: 6px; margin: 12px 0 10px; }
+  .mode button.on { border-color: var(--mint); background: rgba(110,231,183,.12); color: var(--mint); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #1c2534; }
+  th { color: var(--muted); font-weight: 500; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+  td.num { font-family: var(--mono); font-size: 12.5px; }
+  .ok { color: var(--mint); }
+  .no { color: var(--muted); }
+  .badge { display: inline-block; font: 600 10.5px/1 var(--mono); padding: 4px 6px; border-radius: 5px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; }
+
+  /* tabs */
+  .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--line); margin: 18px 0 0; flex-wrap: wrap; }
+  .tabs button { cursor: pointer; font: inherit; font-size: 14px; color: var(--muted); background: none; border: 0; border-bottom: 2px solid transparent; padding: 9px 12px; }
+  .tabs button.on { color: var(--mint); border-bottom-color: var(--mint); }
+  .tabpane { padding-top: 16px; }
+  .tabpane[hidden] { display: none; }
+  .timeline { list-style: none; padding: 0; margin: 0; counter-reset: s; }
+  .timeline li { position: relative; padding: 0 0 16px 34px; border-left: 1px solid #253247; margin-left: 10px; }
+  .timeline li:last-child { border-left-color: transparent; padding-bottom: 0; }
+  .timeline li::before { counter-increment: s; content: counter(s); position: absolute; left: -11px; top: -2px; width: 21px; height: 21px; border-radius: 50%; background: var(--panel-2); border: 1px solid var(--line); color: var(--mint); font: 600 11px/21px var(--mono); text-align: center; }
+  .timeline li b { color: var(--ink); }
+  .timeline li span { display: block; color: var(--muted); font-size: 14px; }
+
+  /* numbers */
+  .bars { display: grid; gap: 14px; margin-top: 18px; }
+  .bar-row { display: grid; grid-template-columns: 200px minmax(0,1fr) 110px; gap: 12px; align-items: center; font-size: 13.5px; }
+  @media (max-width: 700px) { .bar-row { grid-template-columns: 1fr; gap: 4px; } }
+  .bar { height: 22px; background: #1a2230; border-radius: 5px; overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 5px; }
+  .bar-row .val { font-family: var(--mono); font-size: 12.5px; color: #cfdae8; text-align: right; }
+
+  /* runbook */
+  .run { display: grid; gap: 8px; margin-top: 16px; }
+  .run label { display: grid; grid-template-columns: 22px 118px minmax(0,1fr); gap: 10px; align-items: start; border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 11px 13px; cursor: pointer; font-size: 14px; }
+  .run label:hover { border-color: #33445e; }
+  .run input { accent-color: var(--mint); width: 17px; height: 17px; margin-top: 2px; }
+  .run input:checked + .t { color: var(--muted); text-decoration: line-through; }
+  .run .t { font-family: var(--mono); font-size: 12px; color: var(--amber); }
+  .run .what { grid-column: 3; font-size: 12.5px; color: var(--muted); display: block; }
+  @media (max-width: 620px) { .run label { grid-template-columns: 22px 1fr; } .run .what { grid-column: 2; } }
+
+  details.flash { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 14px 16px; margin-bottom: 9px; }
+  details.flash summary { cursor: pointer; font-weight: 600; font-size: 15px; list-style: none; display: flex; gap: 10px; align-items: baseline; }
+  details.flash summary::-webkit-details-marker { display: none; }
+  details.flash summary::before { content: "Q"; font: 700 11px/1 var(--mono); color: var(--mint); }
+  details.flash[open] summary { margin-bottom: 9px; }
+  details.flash p { margin: 0; color: #c2ccdb; font-size: 14.5px; }
+
+  .warn { border: 1px solid rgba(251,113,133,.35); background: rgba(251,113,133,.06); border-radius: 12px; padding: 15px 17px; margin-top: 16px; }
+  .warn h3 { color: var(--rose); margin-bottom: 8px; font-size: 15px; }
+  .warn ul { margin: 0; padding-left: 18px; color: #d9c4c8; font-size: 14px; }
+  .warn li { margin-bottom: 6px; }
+
+  .kbd { font: 600 11px var(--mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 2px 6px; background: var(--panel-2); color: #c8d4e3; }
+
+  /* repo map */
+  .two { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); gap: 16px; align-items: start; }
+  @media (max-width: 860px) { .two { grid-template-columns: 1fr; } }
+  .tree { margin: 0; padding: 15px 18px; background: #0a0f18; border: 1px solid var(--line); border-radius: 10px; font: 12.5px/1.85 var(--mono); color: #c8d4e3; overflow-x: auto; white-space: pre; }
+  .tree b { color: var(--mint); font-weight: 600; }
+  .tree u { color: var(--amber); text-decoration: none; }
+  .tree i { color: #6f7e93; font-style: normal; }
+  .layer { border-left: 2px solid #2a3a50; padding: 0 0 0 12px; margin-bottom: 13px; }
+  .layer b { display: block; font-size: 14px; margin-bottom: 2px; }
+  .layer span { color: var(--muted); font-size: 13px; }
+
+  /* agentcore flow chain */
+  .chain { display: flex; flex-wrap: wrap; align-items: stretch; gap: 7px; margin: 16px 0 6px; }
+  .chain .node { flex: 1 1 128px; border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+  .chain .node b { display: block; color: var(--mint); font: 600 9.5px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 6px; }
+  .chain .arrow { align-self: center; color: #4b5a70; font-size: 13px; padding: 0 1px; }
+  .group-title { margin: 24px 0 10px; font: 600 11px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .limits { min-width: 560px; }
+  .mapping { min-width: 520px; }
+  .limits td:first-child { white-space: nowrap; }
+  .limits td:last-child { color: var(--muted); font-size: 12.5px; }
+  .tag { display: inline-block; font: 600 10px/1 var(--mono); padding: 3px 6px; border-radius: 4px; background: #1b2738; color: #9fb0c7; margin-left: 4px; }
+  .tag.new { background: rgba(167,139,250,.18); color: #c4b5fd; }
+  .tag.ga { background: rgba(110,231,183,.14); color: var(--mint); }
+  footer { max-width: 1240px; margin: 0 auto; padding: 22px; color: #6f7e93; font-size: 12.5px; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="top-in">
+    <div class="brand">ncnx<span>.</span> face insertion brief</div>
+    <div class="progress" aria-hidden="true"><i id="bar"></i></div>
+    <label class="switch"><input type="checkbox" id="notes"> presenter notes</label>
+  </div>
+</div>
+
+<div class="shell">
+  <nav class="side" aria-label="Sections">
+    <p>Contents</p>
+    <a href="#idea" class="on">1 · The idea</a>
+    <a href="#repo">2 · Repo map</a>
+    <a href="#tech">3 · Tech to know</a>
+    <a href="#track">4 · Tracking lab</a>
+    <a href="#flow">5 · App flow</a>
+    <a href="#agentcore">6 · AgentCore</a>
+    <a href="#numbers">7 · The numbers</a>
+    <a href="#limits">8 · Limits &amp; risk</a>
+    <a href="#runbook">9 · 2-hour runbook</a>
+    <a href="#recall">10 · Quick recall</a>
+  </nav>
+
+  <main>
+
+    <section id="idea">
+      <p class="eyebrow">Face insertion agent · Bedrock AgentCore</p>
+      <h1>Put one face into a video.<br>Explain it in two hours.</h1>
+      <p class="lede">A Python service detects faces in a target video, gives each person a stable track ID, swaps only the faces you choose with a source face, and writes an MP4. It runs on your laptop or in a container on AgentCore Runtime. No language model is involved.</p>
+
+      <div class="hero-stats">
+        <span class="chip"><b>207</b> frames local in <b>9m41s</b></span>
+        <span class="chip"><b>75</b> frames on AgentCore in <b>445.8s</b></span>
+        <span class="chip"><b>2</b> models · <b>1</b> lock</span>
+        <span class="chip">48 tests passed, 1 skipped</span>
+      </div>
+
+      <div class="card" style="border-color:#2c4a41;background:linear-gradient(180deg,rgba(110,231,183,.07),rgba(18,23,34,.9))">
+        <h3>Your one-sentence pitch</h3>
+        <p style="margin:0;color:#d6e2ee">"A FastAPI worker that tracks faces frame by frame with InsightFace, blends a chosen identity onto them with inswapper, and pipes the frames to ffmpeg — the same code runs from the CLI, over HTTP, and as an AgentCore container."</p>
+        <div class="say">If you only remember one line, use this. Then say the two modes: swap everyone, or swap one track by ID.</div>
+      </div>
+
+      <h2 style="margin-top:34px">The pipeline in six steps</h2>
+      <p class="muted small">Click a step. The detail panel gives you the what, the why, and the sentence to say.</p>
+      <div class="steps" id="steps">
+        <button class="step on" data-step="0"><b>01</b>Load source</button>
+        <button class="step" data-step="1"><b>02</b>Read target</button>
+        <button class="step" data-step="2"><b>03</b>Detect faces</button>
+        <button class="step" data-step="3"><b>04</b>Track IDs</button>
+        <button class="step" data-step="4"><b>05</b>Swap</button>
+        <button class="step" data-step="5"><b>06</b>Encode MP4</button>
+      </div>
+      <div class="step-detail" id="stepDetail"></div>
+    </section>
+
+    <section id="repo">
+      <p class="eyebrow">Section 2</p>
+      <h2>Repo map, one screen</h2>
+      <p class="lede" style="font-size:16px">Three entry points, one engine, one test suite. Everything else is data or docs.</p>
+      <div class="two">
+        <pre class="tree">ncnx/
+├── <b>agent/</b> · service layer (thin)
+│   ├── <u>main.py</u> · 132 lines · FastAPI routes
+│   ├── conversation.py · 151 lines · multi-turn demo
+│   ├── smoke_test.py · live check: analyze, all, one
+│   └── Dockerfile · ARM64 image, models baked in
+├── <b>scripts/</b>
+│   ├── <u>face_swap.py</u> · 551 lines · whole engine + CLI
+│   ├── download_models.py · fetch + verify SHA-256
+│   └── invoke_deployed.py · SigV4 call to the cloud
+├── <b>tests/</b> · 50 passed, 1 skipped
+│   ├── test_face_swap.py · tracker, parsing, ffmpeg
+│   ├── test_api.py · routes, limits, error paths
+│   ├── test_cli.py · argument rules
+│   ├── test_download_models.py · checksum logic
+│   └── test_real_models.py · opt-in real-model run
+├── <b>testdata/</b> · demo images, clips, licences
+├── <b>out/</b> · rendered clips, frames, diagrams
+├── pyproject.toml · runtime and dev dependencies
+├── uv.lock · locked versions
+├── README.md · usage, limits, measured runs
+├── demo.md · the team demo script
+└── present.html · this brief</pre>
+        <div>
+          <div class="layer"><b>1 · Core engine</b><span><code>face_swap.py</code> holds every rule: caps, tracking, swapping, ffmpeg. No web framework. All three front doors import it.</span></div>
+          <div class="layer"><b>2 · Service layer</b><span><code>main.py</code> is 102 lines. It parses JSON, writes temp files, and calls the engine. The model lock lives in the engine, not the route.</span></div>
+          <div class="layer"><b>3 · Ops scripts</b><span><code>download_models.py</code> runs on your machine and at image build. <code>invoke_deployed.py</code> signs a request and saves the MP4.</span></div>
+          <div class="layer"><b>4 · Tests</b><span>Fast tests fake the models, so they run in seconds. The one real-model test is opt-in with <code>RUN_REAL_MODEL_TESTS=1</code>.</span></div>
+          <div class="layer" style="margin-bottom:0"><b>5 · Data and docs</b><span><code>testdata/</code> and <code>out/</code> are inputs and outputs, not source. <code>out/stately/</code> holds the flow diagrams.</span></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h3>Read it in this order</h3>
+        <p class="small" style="margin:0;color:#c2ccdb">Open <code>agent/main.py</code> to see the two routes → open <code>scripts/face_swap.py</code> and find <code>analyze_video</code>, <code>FaceTracker</code>, then <code>swap_video</code> → read <code>scripts/invoke_deployed.py</code> to see the cloud call → skim <code>tests/test_face_swap.py</code> to see the rules as assertions. Ten minutes, and you can answer any "where is that?" question.</p>
+      </div>
+      <div class="say">If someone asks "what is the product here?", point at <code>face_swap.py</code>. The API, CLI and cloud container are wrappers around it.</div>
+    </section>
+
+    <section id="tech">
+      <p class="eyebrow">Section 3</p>
+      <h2>Tech you should be able to name</h2>
+      <p class="muted">Filter by area. Each card has one job and one hook you can say out loud.</p>
+      <div class="filters" id="filters">
+        <button class="on" data-cat="all">All</button>
+        <button data-cat="app">App &amp; API</button>
+        <button data-cat="vision">Vision</button>
+        <button data-cat="video">Video</button>
+        <button data-cat="cloud">Cloud</button>
+      </div>
+      <div class="tech" id="techGrid">
+        <div class="card" data-cat="app"><h3>Python 3.12 <span>language</span></h3><p>Dataclasses, type hints, a thread lock. The whole engine is one 550-line module so the CLI, API, and container share the same code path. <em>Hook: one pipeline, three front doors.</em></p></div>
+        <div class="card" data-cat="app"><h3>FastAPI + Uvicorn <span>HTTP</span></h3><p>Two POST routes: <code>/analyze</code> and <code>/invocations</code>. Health routes answer without loading models. Sync handlers run in a worker thread. <em>Hook: AgentCore only needs port 8080 and a health check.</em></p></div>
+        <div class="card" data-cat="app"><h3>Base64 JSON <span>transport</span></h3><p>Files arrive as <code>{name, bytes_b64}</code> inside JSON. No multipart upload. Caps keep memory bounded: 8 MiB source, 50 MiB target. <em>Hook: the contract is JSON in, JSON out.</em></p></div>
+        <div class="card" data-cat="vision"><h3>InsightFace + ONNX Runtime <span>inference</span></h3><p>Loads ONNX models and runs them on CPU by default. <code>NCNX_ONNX_PROVIDERS</code> switches on CUDA for a GPU runtime. <em>Hook: models are files, not API calls.</em></p></div>
+        <div class="card" data-cat="vision"><h3>buffalo_l <span>detector bundle</span></h3><p>Face detection at 640×640 plus landmarks, gender/age, and a 512-d ArcFace embedding. The embedding is what makes tracking and source-face choice work. <em>Hook: box plus identity vector per face.</em></p></div>
+        <div class="card" data-cat="vision"><h3>inswapper_128.onnx <span>swap model</span></h3><p>Takes the frame, one detected face, and the source identity, then pastes the blended face back. 128×128 latent space, so small faces lose detail. <em>Hook: this is the image-to-image step, not a filter trick.</em></p></div>
+        <div class="card" data-cat="vision"><h3>Cosine + IoU <span>tracking math</span></h3><p>Cosine compares identity vectors. IoU compares box overlap. A pair must pass both (cos ≥ 0.5, IoU ≥ 0.2) to count as the same person. <em>Hook: two cheap checks replace a tracking library.</em></p></div>
+        <div class="card" data-cat="video"><h3>OpenCV <span>frames</span></h3><p><code>VideoCapture</code> decodes frame by frame. Frames are NumPy arrays in BGR order. <code>imdecode</code> reads the source image and <code>rectangle</code> draws boxes. <em>Hook: codecs read, NumPy edits, ffmpeg writes.</em></p></div>
+        <div class="card" data-cat="video"><h3>ffmpeg <span>encoder</span></h3><p>Receives raw BGR frames on stdin, takes original audio from a second input, and writes H.264 (CRF 18) plus AAC 192k, with faststart for web playback. <em>Hook: no frame is stored on disk during the swap.</em></p></div>
+        <div class="card" data-cat="cloud"><h3>Docker buildx <span>packaging</span></h3><p>Builds a <code>linux/arm64</code> image, downloads and SHA-256 verifies both models at build time, and runs as non-root. <em>Hook: AgentCore needs ARM64 for CPU runtimes.</em></p></div>
+        <div class="card" data-cat="cloud"><h3>Amazon ECR <span>registry</span></h3><p>Private image registry. The runtime's execution role pulls from it and writes logs to CloudWatch. <em>Hook: image in, logs out.</em></p></div>
+        <div class="card" data-cat="cloud"><h3>AgentCore Runtime <span>hosting</span></h3><p>Hosts the container as an HTTP runtime on port 8080 with <code>/invocations</code> as the entry path. You create a runtime, then an endpoint, and wait for <code>READY</code>. <em>Hook: it hosts your code; it is not a foundation model.</em></p></div>
+        <div class="card" data-cat="cloud"><h3>boto3 + SigV4 <span>invoke</span></h3><p><code>scripts/invoke_deployed.py</code> signs the request, sends the JSON payload, and saves the returned base64 MP4. <em>Hook: same payload as local HTTP, different signer.</em></p></div>
+        <div class="card" data-cat="app"><h3>pytest <span>verification</span></h3><p>48 tests cover parsing, tracking, CLI, API, and the model downloader. One real-model test runs only when you opt in. <em>Hook: the demo is backed by tests and measured runs.</em></p></div>
+      </div>
+      <div class="say">Do not list every library. Walk the four groups: app, vision, video, cloud. Then say the swap happens in memory and ffmpeg only sees raw pixels.</div>
+    </section>
+
+    <section id="track">
+      <p class="eyebrow">Section 4</p>
+      <h2>Tracking lab: why <code>face_0001</code> stays the same person</h2>
+      <p class="lede" style="font-size:16px">Each frame is matched to existing tracks. A pair must pass cosine similarity and box overlap. Matches are greedy and best-first, so the result is deterministic. Unmatched faces get the next ID.</p>
+      <div class="lab">
+        <div>
+          <div class="stage-wrap">
+            <svg class="stage" id="stage" viewBox="0 0 360 195" role="img" aria-label="Two tracked faces across frames"></svg>
+            <div class="lab-controls">
+              <button id="prev">◀ Prev</button>
+              <button id="next">Next ▶</button>
+              <span id="frameLabel">frame 0</span>
+            </div>
+          </div>
+          <div class="mode" id="mode">
+            <button class="on" data-mode="all">--all</button>
+            <button data-mode="one">--face-id face_0001</button>
+          </div>
+          <div class="legend">
+            <span><i style="background:#6ee7b7"></i>face_0001</span>
+            <span><i style="background:#fbbf24"></i>face_0002</span>
+            <span><i style="background:#a78bfa"></i>new track</span>
+            <span><i style="background:#22c55e;border-radius:50%"></i>swapped</span>
+          </div>
+          <p class="small muted" style="margin:10px 0 0">Play with the mode switch. The same detections produce a different swap result.</p>
+        </div>
+        <div>
+          <h3 style="margin-top:0">Match log for this frame</h3>
+          <p class="small muted" style="margin:0 0 8px">Each candidate pair needs cos ≥ 0.5 <em>and</em> IoU ≥ 0.2. Highest cos + IoU wins first.</p>
+          <div style="overflow-x:auto"><table id="log"><thead><tr><th>Detection</th><th>Candidate</th><th>cos</th><th>IoU</th><th>Result</th></tr></thead><tbody></tbody></table></div>
+          <div class="card" style="margin-top:12px">
+            <h3 style="font-size:14px">Read it like this</h3>
+            <p class="small" style="margin:0">Detections sort by their left edge, so IDs follow first appearance from left to right. Matched tracks merge the new embedding and normalise it, which keeps the identity stable as the face turns. IDs belong to one video only — a new run starts at <code>face_0001</code> again.</p>
+          </div>
+        </div>
+      </div>
+      <div class="say">Use frame 3. A third person enters on the left and gets <code>face_0003</code> because neither similarity nor overlap passes. That is the whole tracker in one frame.</div>
+    </section>
+
+    <section id="flow">
+      <p class="eyebrow">Section 5</p>
+      <h2>How the app flows</h2>
+      <div class="tabs" id="tabs">
+        <button class="on" data-tab="cli">CLI (local)</button>
+        <button data-tab="api">HTTP API</button>
+        <button data-tab="cloud">AgentCore</button>
+      </div>
+
+      <div class="tabpane" id="pane-cli">
+        <ol class="timeline">
+          <li><b>Analyze first.</b><span>Get the track list before you swap. One face track is common for a single-person clip.</span></li>
+          <li><b>Pick a mode.</b><span><code>--all</code> or <code>--face-id face_0001</code>. They are mutually exclusive and one is required.</span></li>
+          <li><b>Swap and encode.</b><span>The engine loads the source face, then streams swapped frames to ffmpeg.</span></li>
+          <li><b>Review with compare.</b><span><code>--compare</code> stacks original and result side by side, boxed and labelled.</span></li>
+        </ol>
+        <pre><code>INSIGHTFACE_ROOT=~/.cache/ncnx/insightface \
+uv run python scripts/face_swap.py target.mp4 --analyze
+
+uv run python scripts/face_swap.py me.jpg target.mp4 \
+  --all --out out/swapped.mp4
+
+uv run python scripts/face_swap.py me.jpg target.mp4 \
+  --face-id face_0001 --compare --out out/compare.mp4</code></pre>
+        <div class="say">Run <code>--analyze</code> live: about four minutes, real output, then play the pre-rendered full swap. Do not render 207 frames on stage.</div>
+      </div>
+
+      <div class="tabpane" id="pane-api" hidden>
+        <ol class="timeline">
+          <li><b>Start the service.</b><span>Uvicorn serves the same engine. <code>/ping</code> and <code>/health</code> return Healthy without loading a model.</span></li>
+          <li><b>POST /analyze.</b><span>Send the target only. Get <code>faces[]</code> with IDs, frame ranges, counts, and the latest box.</span></li>
+          <li><b>POST /invocations.</b><span>Send source, target, selection, optional compare. Get faces, a swap count, and <code>clip_b64</code>.</span></li>
+          <li><b>One request at a time.</b><span>A re-entrant lock serialises model access, because the models are shared and CPU-bound.</span></li>
+        </ol>
+        <pre><code>PYTHONPATH=scripts:agent python3 -m uvicorn main:app \
+  --app-dir agent --host 127.0.0.1 --port 8080
+
+# analyze
+{"target_video": {"name": "target.mp4", "bytes_b64": "..."}}
+
+# swap
+{"source_face": {"name": "me.jpg", "bytes_b64": "..."},
+ "target_video": {"name": "target.mp4", "bytes_b64": "..."},
+ "target_faces": "all",
+ "compare": true}</code></pre>
+        <p class="small muted">Errors come back as HTTP 400 with <code>{"error": "..."}</code>. Bad base64, oversize files, no face found, and a wrong face ID are all client-correctable errors.</p>
+      </div>
+
+      <div class="tabpane" id="pane-cloud" hidden>
+        <ol class="timeline">
+          <li><b>Build for ARM64.</b><span>Docker buildx, models baked in and checksum-verified, non-root user, port 8080.</span></li>
+          <li><b>Push to private ECR.</b><span>The execution role needs ECR pull and CloudWatch Logs.</span></li>
+          <li><b>Create the runtime.</b><span>HTTP protocol, <code>/invocations</code> path, endpoint <code>production</code>. Wait for <code>READY</code>.</span></li>
+          <li><b>Invoke with SigV4.</b><span>The script signs the request and saves the MP4. First call includes a cold model load.</span></li>
+          <li><b>Respect the wall.</b><span>Docs allow 15 minutes per synchronous request. Our run died near 600 s, so size clips by measured time, not by the 240-frame code cap.</span></li>
+        </ol>
+        <pre><code># endpoint state
+aws bedrock-agentcore-control get-agent-runtime-endpoint \
+  --agent-runtime-id face_insert_agent-N0dANm4sMd \
+  --endpoint-name production --region ap-southeast-2 \
+  --query '[status, liveVersion]'
+
+# invoke
+python scripts/invoke_deployed.py &lt;runtime-arn&gt; me.jpg clip_75f.mp4 \
+  --all --compare --region ap-southeast-2 --endpoint production \
+  --out out/agentcore-demo/clip_75f.mp4</code></pre>
+        <div class="warn" style="margin-top:14px">
+          <h3>Do not send the 207-frame clip to the cloud on stage</h3>
+          <ul>
+            <li>It failed with a 502 when the platform ended the session near 600 s.</li>
+            <li>Use the 75-frame clip. It finished in 445.8 s. 75 is a tested size, not a platform cap.</li>
+            <li>Keep the endpoint warm, but remember it bills while it lives.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="say">Say the three front doors clearly: CLI for a person, HTTP for a service, AgentCore for the cloud. All three call the same engine.</div>
+    </section>
+
+    <section id="agentcore">
+      <p class="eyebrow">Section 6</p>
+      <h2>AgentCore, the platform your company will use</h2>
+      <p class="lede" style="font-size:16px">AgentCore is not one service. It is a set of building blocks for running agents: compute, tools, memory, identity, and operations. Runtime is only the door this project uses.</p>
+
+      <div class="card" style="border-color:#2c4a41;background:linear-gradient(180deg,rgba(110,231,183,.06),rgba(18,23,34,.9))">
+        <h3>Mental model in one line</h3>
+        <p style="margin:0;color:#d6e2ee">Runtime runs your code in an isolated session. Gateway turns APIs into tools. Identity decides who can call, and what the agent can reach. Memory keeps context. Harness runs a whole agent loop for you. Observability, Evaluations, Policy and Registry tell you what happened and keep it inside the rules.</p>
+        <div class="say">Lead with the split: services that run the agent, services that connect it, services that govern it. Your company will not use all of them on day one.</div>
+      </div>
+
+      <div class="group-title">Build and run</div>
+      <div class="grid g2">
+        <div class="card"><h3>Runtime <span class="tag ga">used here</span></h3><p class="small" style="margin:0;color:#c2ccdb">Hosts agent code as HTTP, MCP, or A2A. Each session gets a dedicated microVM. Any framework, any model. Sync requests stop at 15 minutes; async jobs get 8 hours on microVMs, 14 days on Instances.</p></div>
+        <div class="card"><h3>Harness <span class="tag new">new</span></h3><p class="small" style="margin:0;color:#c2ccdb">A managed agent loop behind one API call. You pass a model, a system prompt, and tools; it runs orchestration, tool calls, memory, and the response. Useful when you do not want to write the loop yourself.</p></div>
+        <div class="card"><h3>Code Interpreter</h3><p class="small" style="margin:0;color:#c2ccdb">An isolated sandbox where the agent runs Python, JavaScript, or TypeScript. 15 minutes sync, 8 hours async, 10 GB disk. Separate from Runtime: Runtime hosts the agent, this runs code the agent writes.</p></div>
+        <div class="card"><h3>Browser</h3><p class="small" style="margin:0;color:#c2ccdb">A managed Chrome session over CDP for Playwright, Strands, or BrowserUse. Live View and session replay. Sessions bill while alive, so stop them in a <code>finally</code> block.</p></div>
+      </div>
+
+      <div class="group-title">Connect and remember</div>
+      <div class="grid g2">
+        <div class="card"><h3>Gateway</h3><p class="small" style="margin:0;color:#c2ccdb">Puts an MCP endpoint in front of APIs, Lambda functions, OpenAPI schemas, and other MCP servers. One protocol for every tool, with inbound and outbound auth and semantic tool search. Policy attaches here.</p></div>
+        <div class="card"><h3>Identity</h3><p class="small" style="margin:0;color:#c2ccdb">Inbound auth by SigV4 or OAuth/JWT from Cognito, Okta, or Entra ID. Workload identities for the agent. A token vault for outbound OAuth tokens and API keys, so the model never sees a refresh token.</p></div>
+        <div class="card"><h3>Memory</h3><p class="small" style="margin:0;color:#c2ccdb">Short-term events for one session, long-term records extracted across sessions: facts, summaries, preferences, episodes, or your own strategy. Records are namespaced and listable, so "what do you remember?" is answerable.</p></div>
+        <div class="card"><h3>Registry</h3><p class="small" style="margin:0;color:#c2ccdb">A catalog of MCP servers, agents, skills, and custom resources. Teams publish once, then humans and agents discover them by search. This is the "internal marketplace" piece.</p></div>
+      </div>
+
+      <div class="group-title">Operate and govern</div>
+      <div class="grid g2">
+        <div class="card"><h3>Observability</h3><p class="small" style="margin:0;color:#c2ccdb">Traces, metrics, and logs in OpenTelemetry format, stored in CloudWatch. One visual view of each agent step. You still own alerts, dashboards, and incident response.</p></div>
+        <div class="card"><h3>Evaluations</h3><p class="small" style="margin:0;color:#c2ccdb">Thirteen built-in evaluators plus custom ones, run in CI or on sampled production traffic. It scores quality; a successful trace is not the same as a correct answer.</p></div>
+        <div class="card"><h3>Policy</h3><p class="small" style="margin:0;color:#c2ccdb">Deterministic allow or deny on each Gateway tool call, written in a Cedar-compatible policy language or in natural language that becomes one. The check sits outside the model, so a prompt cannot argue with it.</p></div>
+        <div class="card"><h3>Payments <span class="tag new">new</span></h3><p class="small" style="margin:0;color:#c2ccdb">Managed microtransactions so agents can pay for paid APIs and content, with wallet providers and spend guardrails. Skip it unless your agents buy things.</p></div>
+      </div>
+
+      <h3 style="margin-top:30px">Runtime anatomy: image, version, endpoint, session</h3>
+      <div class="chain">
+        <div class="node"><b>1 · Image</b>ARM64 container in ECR, or direct code</div>
+        <div class="arrow">→</div>
+        <div class="node"><b>2 · Version</b>Immutable snapshot of the config</div>
+        <div class="arrow">→</div>
+        <div class="node"><b>3 · Endpoint</b>Stable ARN that points to a version</div>
+        <div class="arrow">→</div>
+        <div class="node"><b>4 · Session</b>One microVM per <code>runtimeSessionId</code></div>
+        <div class="arrow">→</div>
+        <div class="node"><b>5 · Contract</b><code>/invocations</code> plus <code>/ping</code></div>
+      </div>
+      <p class="small muted" style="margin-top:8px">Updates make a new version. The <code>DEFAULT</code> endpoint follows the newest version; custom endpoints like <code>production</code> stay put until you move them. A session keeps its microVM and filesystem until it is idle for 15 minutes, hits the 8-hour lifetime, or is stopped. After that the microVM is destroyed and the next call gets a clean one. Session IDs are yours to manage: create one per user conversation. Runtime V2 can also pin a session to its user identity.</p>
+
+      <h3 style="margin-top:26px">Quotas that decide your design</h3>
+      <div style="overflow-x:auto">
+        <table class="limits">
+          <thead><tr><th>Limit</th><th>Value</th><th>What it means for this app</th></tr></thead>
+          <tbody>
+            <tr><td>Synchronous request</td><td><b>15 minutes</b> (fixed)</td><td>The documented ceiling. Our 207-frame run died at about 600 s, earlier than this.</td></tr>
+            <tr><td>Streaming connection</td><td>60 minutes</td><td>Not used today. Would give progress feedback on long clips.</td></tr>
+            <tr><td>Async job</td><td>8 hours (microVM), 14 days (Instances)</td><td>The real fix for full-length clips. Return a job, poll the result.</td></tr>
+            <tr><td>Payload</td><td>100 MB</td><td>Our 50 MiB video cap plus base64 stays under it.</td></tr>
+            <tr><td>Idle session</td><td>15 minutes</td><td>Short jobs lose the warm microVM. Cold start returns on the next call.</td></tr>
+            <tr><td>Session lifetime</td><td>8 hours</td><td>Long enough for any single clip here.</td></tr>
+            <tr><td>Default compute</td><td>2 vCPU / 8 GB</td><td>CPU swap is the bottleneck. Up to 8 vCPU / 32 GB is available on V2.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small muted">Source: AgentCore quotas page. Values are current as of November 2026; check the page before you quote them in a design review.</p>
+
+      <h3 style="margin-top:26px">What it costs</h3>
+      <div class="grid g3">
+        <div class="card"><h3>Billing unit</h3><p class="small" style="margin:0;color:#c2ccdb">Per second of session life: vCPU-hours plus GB-hours, 1-second minimum, 128 MB minimum memory. On V2, CPU scales to zero while the agent waits on I/O.</p></div>
+        <div class="card"><h3>Published rates</h3><p class="small" style="margin:0;color:#c2ccdb">V1: $0.0895 per vCPU-h, $0.00945 per GB-h. V2 consumption: $0.1276 and $0.0169. Instances: EC2 cost plus a 12% fee (7.8% for G-series).</p></div>
+        <div class="card"><h3>Our 75-frame run</h3><p class="small" style="margin:0;color:#c2ccdb">445.8 s = 0.124 h. At 1–2 vCPU and 2 GB that is roughly 1–4 US cents of compute. ECR storage, CloudWatch, and data transfer are separate.</p></div>
+      </div>
+      <p class="small muted">Order of magnitude, not a bill: we did not measure the actual vCPU and memory counters. Prices change; the AgentCore pricing page is the source.</p>
+
+      <h3 style="margin-top:26px">How this app maps to the platform</h3>
+      <div style="overflow-x:auto">
+        <table class="mapping">
+          <thead><tr><th>In this repo</th><th>AgentCore feature</th></tr></thead>
+          <tbody>
+            <tr><td>ARM64 image from <code>agent/Dockerfile</code></td><td>Runtime container artifact, pulled from private ECR</td></tr>
+            <tr><td><code>/ping</code> plus <code>/invocations</code> on port 8080</td><td>Runtime HTTP protocol contract; <code>Healthy</code> or <code>HealthyBusy</code> keeps the session alive</td></tr>
+            <tr><td><code>invoke_deployed.py</code> with AWS credentials</td><td>Inbound SigV4 auth on <code>InvokeAgentRuntime</code></td></tr>
+            <tr><td>Runtime ARN plus <code>production</code> endpoint</td><td>Version 3 of the runtime, served through a named endpoint</td></tr>
+            <tr><td>One engine lock, CPU models</td><td>One session on default 2 vCPU / 8 GB; requests serialise inside the app</td></tr>
+            <tr><td>502 at about 600 s</td><td>Synchronous request behaviour; move to async for long clips</td></tr>
+            <tr><td>PUBLIC network mode</td><td>Runtime network config; VPC mode is required before production</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 style="margin-top:26px">Questions your manager will ask</h3>
+      <details class="flash"><summary>What problem does AgentCore solve that we cannot build ourselves?</summary><p>It removes the undifferentiated work around agents: isolated compute, session lifecycle, scaling, credentials, tool connections, memory, and traces. You still own the agent logic, prompts, tools, data, and quality bar.</p></details>
+      <details class="flash"><summary>How is Runtime different from Lambda or ECS?</summary><p>Lambda is stateless and short-lived with a 15-minute ceiling. Runtime gives each session its own microVM with filesystem and memory that persist across calls, supports streaming, MCP, A2A, and jobs up to 8 hours. ECS gives you more control but you operate the cluster, scaling, and isolation. Runtime is the agent-shaped middle ground.</p></details>
+      <details class="flash"><summary>Are we locked into Bedrock models or one framework?</summary><p>No. Runtime hosts code. It works with Strands, LangGraph, CrewAI, LlamaIndex, the OpenAI Agents SDK, Google ADK, and custom code, plus models from Bedrock, OpenAI, Gemini, Anthropic, Nova, Llama, and Mistral. The lock-in is at the platform layer, not the model layer.</p></details>
+      <details class="flash"><summary>What do we own, and what does AWS own?</summary><p>AWS owns the compute lifecycle, isolation, scaling, endpoint routing, and credential plumbing. We own session-to-user mapping, what the agent may do, prompts and tools, data retention, evaluation criteria, alerts, and incident response.</p></details>
+      <details class="flash"><summary>How do we control cost?</summary><p>Billing follows session life. Keep sessions short, stop Browser and Code Interpreter sessions in a <code>finally</code> block, use the 15-minute idle timeout, and pick consumption pricing until you know typical usage. Then compare a committed baseline. Watch per-second vCPU and memory metrics before you resize.</p></details>
+      <details class="flash"><summary>How is it secured?</summary><p>Inbound auth is SigV4 or OAuth/JWT. Identity stores outbound tokens in a vault, so agent context holds short-lived tokens, not secrets. Policy blocks tool calls outside the rules, outside the model. Observability gives an audit trail. For production, use VPC network mode and a patched image.</p></details>
+      <details class="flash"><summary>Where do we start?</summary><p>Runtime, Identity, and Observability for the first agent. Add Gateway and Policy when the agent needs tools. Add Memory when multi-turn context matters. Add Evaluations before you widen traffic. Do not adopt all services at once.</p></details>
+
+      <h3 style="margin-top:26px">Adoption path</h3>
+      <ol class="timeline">
+        <li><b>Host one agent.</b><span>Runtime, SigV4 or JWT ingress, CloudWatch traces. Prove cold start and latency.</span></li>
+        <li><b>Put tools behind Gateway.</b><span>One MCP contract for internal APIs, with Policy on each tool call.</span></li>
+        <li><b>Add memory where it pays.</b><span>Short-term events first; long-term extraction only when users return.</span></li>
+        <li><b>Measure quality.</b><span>Evaluations in CI, then sampled production traffic with thresholds.</span></li>
+      </ol>
+      <p class="small muted">Docs: <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html">What is AgentCore</a> · <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/bedrock-agentcore-limits.html">Quotas</a> · <a href="https://aws.amazon.com/bedrock/agentcore/pricing/">Pricing</a> · <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-how-it-works.html">Runtime internals</a></p>
+    </section>
+
+    <section id="numbers">
+      <p class="eyebrow">Section 7</p>
+      <h2>Measured numbers, not guesses</h2>
+      <p class="muted">Recorded on 2026-11-26. Local runs used a fast CPU. AgentCore runs used ARM64 CPU, region ap-southeast-2.</p>
+      <div class="bars">
+        <div class="bar-row"><span>Local · 207 frames</span><div class="bar"><i style="width:100%;background:linear-gradient(90deg,#6ee7b7,#34d399)"></i></div><span class="val">581s</span></div>
+        <div class="bar-row"><span>AgentCore · 75 frames</span><div class="bar"><i style="width:77%;background:linear-gradient(90deg,#fbbf24,#f59e0b)"></i></div><span class="val">445.8s</span></div>
+        <div class="bar-row"><span>AgentCore · 207 frames</span><div class="bar"><i style="width:100%;background:repeating-linear-gradient(45deg,#7f1d1d,#7f1d1d 8px,#991b1b 8px,#991b1b 16px)"></i></div><span class="val">502 error</span></div>
+      </div>
+      <div class="grid g3" style="margin-top:20px">
+        <div class="card"><h3>≈2.8 s per frame</h3><p class="small muted" style="margin:0">Local CPU, 18 track IDs. Detection dominates; the swap adds the rest.</p></div>
+        <div class="card"><h3>≈6 s per frame, cloud</h3><p class="small muted" style="margin:0">Measured on the 75-frame run, including model load on a slower ARM CPU.</p></div>
+        <div class="card"><h3>240 frames is the code cap</h3><p class="small muted" style="margin:0">Applies in every mode: 50 MiB, 20 s, 240 frames, 1280 px. It protects memory, not the cloud wall.</p></div>
+      </div>
+
+      <div class="card" style="margin-top:16px;border-color:rgba(251,191,36,.45)">
+        <h3>“Why 75 frames? Is that the maximum?”</h3>
+        <p style="margin:0 0 8px"><b>No.</b> 75 is the size we tested and chose for the demo. The platform limit is time, not a frame count.</p>
+        <ul class="small" style="margin:0 0 8px;padding-left:18px;color:#c2ccdb">
+          <li>Docs cap a synchronous request at 15 minutes. Our 207-frame cloud run died at about 600 s with a 502.</li>
+          <li>75 frames finished in 445.8 s. That leaves about 2.5 minutes under the 600 s wall we observed, and more under the documented 15-minute ceiling.</li>
+          <li>The same 207 frames take 581 s locally. The cloud CPU is slower and pays a cold model load.</li>
+          <li>We did not test 76–206 frames, so the real safe maximum for this runtime is unknown.</li>
+        </ul>
+        <p class="small" style="margin:0;color:#c2ccdb">How to size a bigger clip: warm the endpoint, run a 30-frame subset, measure seconds per frame, then add 20% margin. Or remove the wall with async jobs (8 hours) or a GPU runtime.</p>
+      </div>
+      <div class="say">Lead with the honest comparison: local is slower per clip but has no wall. Cloud is convenient but has a synchronous time limit. 75 frames is a demo choice, not a platform cap.</div>
+    </section>
+
+    <section id="limits">
+      <p class="eyebrow">Section 8</p>
+      <h2>Limits, and the risk you must name</h2>
+      <div class="grid g2">
+        <div class="card"><h3>Technical</h3><p class="small" style="margin:0;color:#c2ccdb">One lock serialises requests. Fast motion, occlusion, and big pose changes can split or merge a track. Only the largest source face is used. Base64 holds whole files in memory. The output quality depends on resolution, light, and pose.</p></div>
+        <div class="card"><h3>Operational</h3><p class="small" style="margin:0;color:#c2ccdb">CPU models plus a synchronous wall: 15 minutes by docs, about 600 s in our run. AgentCore, ECR, KMS, and CloudWatch cost money while active. The image has known critical and high dependency findings and uses PUBLIC network mode. Patch and move to VPC before production.</p></div>
+      </div>
+      <div class="warn">
+        <h3>Say this out loud, unprompted</h3>
+        <ul>
+          <li>The InsightFace models are <b>non-commercial research only</b>. The MIT code licence does not grant model rights. Get permission before commercial use.</li>
+          <li>Face insertion can create misleading media. Use it with consent, and follow the law where you publish.</li>
+          <li>The demo clip is copyrighted by its creator, and source/target media licences still apply.</li>
+          <li>Delete or pause the endpoint after the demo so it stops billing.</li>
+        </ul>
+      </div>
+      <div class="say">Naming the licence limit first buys trust. Then say what you would change for production: GPU or async for long clips, VPC, patched image, and a consent flow.</div>
+    </section>
+
+    <section id="runbook">
+      <p class="eyebrow">Section 9</p>
+      <h2>Your 2-hour runbook</h2>
+      <p class="muted">Check items as you go. The state is saved in this browser.</p>
+      <div class="grid g2" style="margin-top:14px">
+        <div class="card"><h3>Pre-flight (30 min before)</h3><p class="small" style="margin:0;color:#c2ccdb">Models present at <code>~/.cache/ncnx/insightface</code>. <code>uv sync</code> has run. Demo clips exist in <code>out/</code> and <code>testdata/downloads/</code>. AWS profile and region work. Endpoint is <code>READY</code>. Screen share audio on. No other heavy CPU job running.</p></div>
+        <div class="card"><h3>Fallback if the cloud fails</h3><p class="small" style="margin:0;color:#c2ccdb">Play <code>out/agentcore-demo/demo_prab_lamine_75f.mp4</code> and show the saved 445.8 s result. The local clip still proves quality. Say the 502 is the documented synchronous wall.</p></div>
+      </div>
+      <div class="run" id="runbookList">
+        <label><input type="checkbox" data-k="r1"><span class="t">0:00–0:10</span><span><b>Open with the result.</b><span class="what">Play 10 s of the side-by-side clip. State the one-sentence pitch and the two modes.</span></span></label>
+        <label><input type="checkbox" data-k="r2"><span class="t">0:10–0:25</span><span><b>The six-step pipeline.</b><span class="what">Use the stepper. One sentence per step. Land on "no LLM, just CV models".</span></span></label>
+        <label><input type="checkbox" data-k="r3"><span class="t">0:25–0:45</span><span><b>Tech stack.</b><span class="what">Four groups: app, vision, video, cloud. Name the two model files and ffmpeg's raw pipe.</span></span></label>
+        <label><input type="checkbox" data-k="r4"><span class="t">0:45–1:00</span><span><b>Tracking lab.</b><span class="what">Step frames 1→4. Show a new ID. Toggle all vs one and explain the same boxes, different result.</span></span></label>
+        <label><input type="checkbox" data-k="r5"><span class="t">1:00–1:15</span><span><b>Local demo.</b><span class="what">Run <code>--analyze</code> live, then play the pre-rendered full clip. Do not render on stage.</span></span></label>
+        <label><input type="checkbox" data-k="r6"><span class="t">1:15–1:30</span><span><b>Cloud demo.</b><span class="what">Show endpoint status, play the 75-frame output, explain the sync time wall and cold start. Section 6 has the platform pitch.</span></span></label>
+        <label><input type="checkbox" data-k="r7"><span class="t">1:30–1:50</span><span><b>Numbers, limits, licence.</b><span class="what">Use the bars. Say the research-only model licence and consent rule without being asked.</span></span></label>
+        <label><input type="checkbox" data-k="r8"><span class="t">1:50–2:00</span><span><b>Q&amp;A and close.</b><span class="what">Close with what production needs: GPU or async, VPC, patched image, consent flow. Pause the endpoint.</span></span></label>
+        <label><input type="checkbox" data-k="r9"><span class="t">after</span><span><b>Clean up.</b><span class="what">Pause or delete the endpoint. Check ECR, KMS, and log retention.</span></span></label>
+      </div>
+    </section>
+
+    <section id="recall">
+      <p class="eyebrow">Section 10</p>
+      <h2>Quick recall before you walk in</h2>
+      <p class="muted">Open each card and answer it out loud first.</p>
+      <details class="flash"><summary>Why base64 JSON instead of file upload?</summary><p>AgentCore invokes the container with a JSON payload. Base64 keeps one contract for CLI, local HTTP, and cloud. Size caps bound memory, because the whole file is decoded in RAM.</p></details>
+      <details class="flash"><summary>What is the difference between <code>--all</code> and <code>--face-id</code>?</summary><p><code>--all</code> swaps every detected face in every frame. <code>--face-id</code> swaps only detections assigned to that track, so other people keep their original faces.</p></details>
+      <details class="flash"><summary>What makes a track ID stable?</summary><p>Detections sort by left edge. Each one is matched to a track when cosine ≥ 0.5 and IoU ≥ 0.2. Matches are greedy, best score first. Unmatched detections create the next ID. IDs are deterministic per video.</p></details>
+      <details class="flash"><summary>Why is the cloud demo only 75 frames? Is that the maximum?</summary><p>No. 75 is the tested demo size, not a platform cap. Docs allow 15 minutes per sync request; our 207-frame run died near 600 s. 75 frames finished in 445.8 s. Sizes between 75 and 207 were not tested. Async jobs (8 h) or a GPU runtime remove the wall.</p></details>
+      <details class="flash"><summary>Where does the audio come from?</summary><p>ffmpeg reads the original target as a second input and maps its audio stream, re-encoded as AAC 192k. The video is H.264 CRF 18 with faststart.</p></details>
+      <details class="flash"><summary>Is Bedrock running a foundation model here?</summary><p>No. Bedrock AgentCore Runtime only hosts the container. The work is ONNX face detection, tracking, and a face-swap model on CPU.</p></details>
+      <details class="flash"><summary>What must you say about the models?</summary><p>buffalo_l and inswapper_128 are non-commercial research only. The MIT code licence does not cover them. Face insertion needs consent and lawful use.</p></details>
+    </section>
+  </main>
+</div>
+
+<footer>Built from the repo at commit 7f25621 · README, demo.md and source code · models are research-only.</footer>
+
+<script>
+const STEPS = [
+  {t: "Load the source face", d: "The source image is decoded with OpenCV, every face is detected, and the largest face is kept. Its embedding and landmarks become the identity that will be pasted.", w: "Only the largest face is used. If someone asks about a group photo, that is the answer.", why: "Why: one clean identity vector is all the swap model needs."},
+  {t: "Read the target video", d: "OpenCV opens the target and reads it frame by frame. Guards run before any work: 50 MiB, 20 seconds, 240 frames, 1280 px on the longest side, and no size changes mid-video.", w: "The caps are not decoration. They keep memory finite and stop a bad request from running for an hour.", why: "Why: every later step assumes frames are readable and small."},
+  {t: "Detect faces", d: "buffalo_l runs at 640×640 on each frame. It returns a bounding box, landmarks, gender/age, and a 512-d normalised embedding for each face.", w: "This is the expensive step. Everything else in the pipeline depends on what it finds.", why: "Why: the box gives the swap target; the embedding gives identity."},
+  {t: "Assign track IDs", d: "Detections sort by left edge. A greedy matcher pairs them with existing tracks when cosine ≥ 0.5 and IoU ≥ 0.2. New faces get face_0001, face_0002, and so on.", w: "Deterministic means the same video gives the same IDs every run. That is why the API can ask you to pick one first.", why: "Why: no tracking library, just two cheap checks."},
+  {t: "Swap the chosen faces", d: "For each selected face, inswapper_128 blends the source identity onto that box and pastes it back. The rest of the frame is untouched. Compare mode keeps a copy and stacks the original beside the result.", w: "The model is 128×128 internally, so small or turned faces lose detail. Say that before someone spots it.", why: "Why: selection happens per detection, so one person can change and another stays."},
+  {t: "Encode the MP4", d: "Swapped frames go to ffmpeg as raw BGR bytes on stdin. ffmpeg maps original audio, encodes H.264 CRF 18 and AAC 192k, and writes a faststart MP4. Nothing is written per frame.", w: "The pipe is why one CPU can finish a clip without huge temp files.", why: "Why: ffmpeg owns the container format, so the Python code stays simple."}
+];
+const detail = document.getElementById('stepDetail');
+function showStep(i) {
+  const s = STEPS[i];
+  detail.innerHTML = '<h3>' + s.t + '</h3><p>' + s.d + '</p><p data-why>' + s.why + '</p>' +
+    '<div class="say">' + s.w + '</div>';
+  document.querySelectorAll('#steps .step').forEach(function (b) { b.classList.toggle('on', +b.dataset.step === i); });
+}
+document.getElementById('steps').addEventListener('click', function (e) {
+  const b = e.target.closest('.step');
+  if (b) showStep(+b.dataset.step);
+});
+showStep(0);
+
+// tech filter
+document.getElementById('filters').addEventListener('click', function (e) {
+  const b = e.target.closest('button');
+  if (!b) return;
+  document.querySelectorAll('#filters button').forEach(function (x) { x.classList.toggle('on', x === b); });
+  const cat = b.dataset.cat;
+  document.querySelectorAll('#techGrid .card').forEach(function (c) {
+    c.style.display = (cat === 'all' || c.dataset.cat === cat) ? '' : 'none';
+  });
+});
+
+// tabs
+document.getElementById('tabs').addEventListener('click', function (e) {
+  const b = e.target.closest('button');
+  if (!b) return;
+  document.querySelectorAll('#tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
+  ['cli', 'api', 'cloud'].forEach(function (k) {
+    document.getElementById('pane-' + k).hidden = k !== b.dataset.tab;
+  });
+});
+
+// presenter notes
+document.getElementById('notes').addEventListener('change', function (e) {
+  document.body.classList.toggle('notes', e.target.checked);
+});
+
+// scroll progress + spy
+const links = Array.from(document.querySelectorAll('nav.side a'));
+const secs = links.map(function (a) { return document.querySelector(a.getAttribute('href')); });
+function onScroll() {
+  const h = document.documentElement;
+  const max = h.scrollHeight - h.clientHeight;
+  document.getElementById('bar').style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
+  let active = 0;
+  secs.forEach(function (s, i) { if (s.getBoundingClientRect().top <= 130) active = i; });
+  links.forEach(function (a, i) { a.classList.toggle('on', i === active); });
+}
+document.addEventListener('scroll', onScroll, { passive: true });
+onScroll();
+
+// runbook persistence
+const KEY = 'ncnx-runbook';
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (err) { saved = {}; }
+document.querySelectorAll('#runbookList input').forEach(function (box) {
+  box.checked = !!saved[box.dataset.k];
+  box.addEventListener('change', function () {
+    saved[box.dataset.k] = box.checked;
+    localStorage.setItem(KEY, JSON.stringify(saved));
+  });
+});
+
+// ---- tracking lab ----
+const COLORS = {face_0001: '#6ee7b7', face_0002: '#fbbf24', face_0003: '#a78bfa'};
+const TRACK_OF_COLOR = {};
+const rad = Math.PI / 180;
+function unit(deg) { return [Math.cos(deg * rad), Math.sin(deg * rad)]; }
+const FRAMES = [
+  [{box: [40, 50, 110, 150], deg: 0, name: 'A'},  {box: [230, 45, 300, 145], deg: 90, name: 'B'}],
+  [{box: [55, 52, 125, 152], deg: 12, name: 'A'}, {box: [240, 47, 310, 147], deg: 84, name: 'B'}],
+  [{box: [70, 54, 140, 154], deg: 22, name: 'A'}, {box: [250, 49, 320, 149], deg: 78, name: 'B'}],
+  [{box: [2, 88, 52, 178], deg: 200, name: 'C'},  {box: [108, 56, 178, 156], deg: 28, name: 'A'}, {box: [270, 51, 340, 151], deg: 72, name: 'B'}]
+];
+function iou(a, b) {
+  const ix = Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0]));
+  const iy = Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+  const inter = ix * iy;
+  const area = function (r) { return (r[2] - r[0]) * (r[3] - r[1]); };
+  const uni = area(a) + area(b) - inter;
+  return uni ? inter / uni : 0;
+}
+function cos(a, b) { return a[0] * b[0] + a[1] * b[1]; }
+function merged(a, b) {
+  const m = [a[0] + b[0], a[1] + b[1]];
+  const n = Math.hypot(m[0], m[1]) || 1;
+  return [m[0] / n, m[1] / n];
+}
+
+let cursor = 0;
+let mode = 'all';
+
+function trackUpto(n) {
+  let tracks = [];
+  const frames = [];
+  for (let f = 0; f <= n; f++) {
+    const dets = FRAMES[f].map(function (d) {
+      return {box: d.box, emb: unit(d.deg), name: d.name};
+    }).sort(function (a, b) { return a.box[0] - b.box[0]; });
+    const candidates = [];
+    tracks.forEach(function (t, ti) {
+      dets.forEach(function (d, di) {
+        const c = cos(t.emb, d.emb);
+        const o = iou(t.bbox, d.box);
+        if (c >= 0.5 && o >= 0.2) candidates.push({ti: ti, di: di, c: c, o: o, s: c + o});
+      });
+    });
+    candidates.sort(function (a, b) { return b.s - a.s || a.ti - b.ti || a.di - b.di; });
+    const usedT = {}, usedD = {}, assign = {};
+    const rows = candidates.map(function (c) {
+      const win = !usedT[c.ti] && !usedD[c.di];
+      if (win) {
+        usedT[c.ti] = usedD[c.di] = true;
+        const t = tracks[c.ti];
+        t.emb = merged(t.emb, dets[c.di].emb);
+        t.bbox = dets[c.di].box;
+        assign[c.di] = t.id;
+      }
+      return {det: dets[c.di].name, cand: tracks[c.ti].id, c: c.c, o: c.o, win: win};
+    });
+    dets.forEach(function (d, di) {
+      if (assign[di]) return;
+      const id = 'face_' + String(tracks.length + 1).padStart(4, '0');
+      tracks.push({id: id, emb: d.emb, bbox: d.box});
+      assign[di] = id;
+      rows.push({det: d.name, cand: 'new', c: null, o: null, win: true});
+    });
+    frames.push({dets: dets, assign: assign, rows: rows, tracks: tracks.map(function (t) { return t.id; })});
+  }
+  return frames;
+}
+
+function renderLab() {
+  const all = trackUpto(cursor);
+  const frame = all[cursor];
+  const svg = document.getElementById('stage');
+  let out = '<text x="8" y="14" fill="#4b5a70" font-size="10" font-family="monospace">frame ' + cursor + ' / 3</text>';
+  frame.dets.forEach(function (d, i) {
+    const id = frame.assign[i];
+    const b = d.box;
+    const swapped = mode === 'all' || id === 'face_0001';
+    const color = COLORS[id] || '#a78bfa';
+    const label = id + (swapped ? ' swapped' : '');
+    out += '<rect x="' + b[0] + '" y="' + b[1] + '" width="' + (b[2] - b[0]) + '" height="' + (b[3] - b[1]) +
+      '" fill="' + color + '22" stroke="' + color + '" stroke-width="' + (swapped ? 2.5 : 1.2) + '" rx="3"/>';
+    out += '<rect x="' + b[0] + '" y="' + (b[1] - 15) + '" width="' + (label.length * 5.6 + 8) + '" height="14" fill="' + color + '" rx="2"/>';
+    out += '<text x="' + (b[0] + 4) + '" y="' + (b[1] - 4) + '" font-size="9" font-family="monospace" fill="#07120d">' + label + '</text>';
+  });
+  svg.innerHTML = out;
+  document.getElementById('frameLabel').textContent = 'frame ' + cursor + ' / 3';
+  document.getElementById('prev').disabled = cursor === 0;
+  document.getElementById('next').disabled = cursor === FRAMES.length - 1;
+
+  const tbody = document.querySelector('#log tbody');
+  if (!frame.rows.length) {
+    tbody.innerHTML = '<tr><td colspan="5" class="muted">No candidate passed. Every face is new.</td></tr>';
+  } else {
+    tbody.innerHTML = frame.rows.map(function (r) {
+      const res = r.cand === 'new' ? '<span style="color:#a78bfa">new track</span>' : (r.win ? '<span class="ok">match</span>' : '<span class="no">skipped</span>');
+      const cc = r.c == null ? '—' : r.c.toFixed(2);
+      const oo = r.o == null ? '—' : r.o.toFixed(2);
+      return '<tr><td>' + r.det + '</td><td>' + r.cand + '</td><td class="num ' + (r.win ? 'ok' : 'no') + '">' + cc +
+        '</td><td class="num ' + (r.win ? 'ok' : 'no') + '">' + oo + '</td><td>' + res + '</td></tr>';
+    }).join('');
+  }
+}
+document.getElementById('prev').addEventListener('click', function () { if (cursor > 0) { cursor--; renderLab(); } });
+document.getElementById('next').addEventListener('click', function () { if (cursor < FRAMES.length - 1) { cursor++; renderLab(); } });
+document.getElementById('mode').addEventListener('click', function (e) {
+  const b = e.target.closest('button');
+  if (!b) return;
+  mode = b.dataset.mode;
+  document.querySelectorAll('#mode button').forEach(function (x) { x.classList.toggle('on', x === b); });
+  renderLab();
+});
+renderLab();
+</script>
+</body>
+</html>

@@ -267,8 +267,8 @@ def test_analyze_reports_no_target_face(tmp_path):
 @pytest.mark.parametrize(
     ("kwargs", "message"),
     [
-        ({"frames": 21, "fps": 30}, "exceeds 20 frames"),
-        ({"frames": 20, "fps": 0.5}, "exceeds 20 seconds"),
+        ({"frames": 241, "fps": 30}, "exceeds 240 frames"),
+        ({"frames": 240, "fps": 0.5}, "exceeds 20 seconds"),
         ({"frames": 1, "size": (1282, 32)}, "exceeds 1280 pixels"),
     ],
 )

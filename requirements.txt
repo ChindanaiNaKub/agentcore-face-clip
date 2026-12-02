@@ -1,6 +1,0 @@
--r agent/requirements.txt
-boto3
-botocore[crt]
-bedrock-agentcore
-pytest
-httpx

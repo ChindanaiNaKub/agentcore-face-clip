@@ -10,12 +10,13 @@ import argparse
 import base64
 import json
 import sys
+import time
 import uuid
 from pathlib import Path
 
 import boto3
 from botocore.config import Config
-from botocore.exceptions import BotoCoreError
+from botocore.exceptions import BotoCoreError, ClientError
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -28,6 +29,7 @@ def main(argv: list[str] | None = None) -> int:
     modes = parser.add_mutually_exclusive_group(required=True)
     modes.add_argument("--all", action="store_true")
     modes.add_argument("--face-id")
+    modes.add_argument("--chat", action="store_true")
     parser.add_argument("--compare", action="store_true", help="request the side-by-side review clip")
     parser.add_argument("--profile", default=None)
     parser.add_argument("--region", default="ap-southeast-2")
@@ -54,17 +56,54 @@ def main(argv: list[str] | None = None) -> int:
             "bedrock-agentcore",
             config=Config(retries={"total_max_attempts": 5, "mode": "adaptive"}, read_timeout=900),
         )
-        response = client.invoke_agent_runtime(
-            agentRuntimeArn=args.runtime_arn,
-            qualifier=args.endpoint,
-            runtimeSessionId=str(uuid.uuid4()),
-            contentType="application/json",
-            accept="application/json",
-            payload=json.dumps(payload).encode(),
-        )
-        if response["statusCode"] != 200:
-            raise RuntimeError(f"runtime returned HTTP {response['statusCode']}")
-        result = json.loads(response["response"].read())
+        session_id = str(uuid.uuid4())
+
+        def invoke(body):
+            response = client.invoke_agent_runtime(
+                agentRuntimeArn=args.runtime_arn,
+                qualifier=args.endpoint,
+                runtimeSessionId=session_id,
+                contentType="application/json",
+                accept="application/json",
+                payload=json.dumps(body).encode(),
+            )
+            with response["response"] as stream:
+                result = json.loads(stream.read())
+            if response["statusCode"] != 200 or "error" in result:
+                raise RuntimeError(result.get("error", f"runtime returned HTTP {response['statusCode']}"))
+            return result
+
+        if args.chat:
+            if args.compare:
+                parser.error("--compare is only supported with --all or --face-id")
+            print("Runtime session", session_id)
+            started = time.monotonic()
+            del payload["target_faces"]
+            payload["message"] = "Swap one person in this clip."
+            clarification = invoke(payload)
+            if clarification.get("status") != "choose_face":
+                raise RuntimeError("Runtime did not ask for a face selection")
+            print(clarification["message"])
+            candidates = clarification["candidates"]
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            labels = []
+            for candidate in candidates:
+                label = candidate["face_id"]
+                if not label.startswith("face_") or not label[5:].isdigit():
+                    raise RuntimeError("Runtime returned an invalid track label")
+                labels.append(label)
+                preview = args.out.with_name(f"{args.out.stem}-{label}.jpg")
+                preview.write_bytes(base64.b64decode(candidate["preview_jpeg_b64"], validate=True))
+                print(label, preview)
+            selected = input("Track ID: ").strip()
+            if selected not in labels:
+                raise RuntimeError("Choose one of the displayed track IDs")
+            result = invoke({"message": selected})
+            if result.get("selected_face_id") != selected:
+                raise RuntimeError("Runtime did not confirm the selected track")
+            print(f"Conversation completed in {time.monotonic() - started:.1f}s")
+        else:
+            result = invoke(payload)
         if not result.get("faces") or not result.get("clip_b64"):
             raise RuntimeError("runtime returned no faces or no clip")
         if not all(
@@ -77,7 +116,7 @@ def main(argv: list[str] | None = None) -> int:
         clip = base64.b64decode(result["clip_b64"], validate=True)
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_bytes(clip)
-    except (BotoCoreError, OSError, RuntimeError, ValueError) as exc:
+    except (BotoCoreError, ClientError, EOFError, OSError, RuntimeError, ValueError) as exc:
         print(f"FAIL {exc}", file=sys.stderr)
         return 1
 

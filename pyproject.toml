@@ -1,0 +1,31 @@
+[project]
+name = "ncnx"
+version = "0.0.0"
+description = "Face insertion agent for Amazon Bedrock AgentCore Runtime"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi==0.116.2",
+    "uvicorn==0.35.0",
+    "numpy==2.5.5",
+    "onnx>=1.13,<2",
+    "onnxruntime==1.32.0",
+    "opencv-python==4.13.0.92",
+    "insightface==2.1",
+    "requests",
+    "aws-opentelemetry-distro",
+    "boto3",
+    "scipy",
+    "scikit-image",
+    "tqdm",
+]
+
+[dependency-groups]
+dev = [
+    "botocore[crt]",
+    "bedrock-agentcore",
+    "pytest",
+    "httpx",
+]
+
+[tool.uv]
+package = false

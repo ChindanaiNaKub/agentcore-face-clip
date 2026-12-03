@@ -14,7 +14,7 @@ RUN useradd -r -u 1001 appuser
 WORKDIR /app
 COPY --from=builder /app/.venv /app/.venv
 ENV PATH="/app/.venv/bin:$PATH"
-COPY agent/main.py agent/conversation.py scripts/face_swap.py scripts/download_models.py ./
+COPY agent/main.py scripts/face_swap.py scripts/download_models.py ./
 ARG INSIGHTFACE_ROOT=/opt/insightface
 ENV INSIGHTFACE_ROOT=$INSIGHTFACE_ROOT
 RUN python download_models.py --root "$INSIGHTFACE_ROOT" \

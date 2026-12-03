@@ -6,7 +6,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,12 +38,6 @@ except ModuleNotFoundError as exc:
 
 MAX_SOURCE_BYTES = 8 * 1024 * 1024
 
-if __package__:
-    from .conversation import Conversation, ConversationError
-else:
-    from conversation import Conversation, ConversationError
-
-
 def swap_clip(engine, source_bytes, target_bytes, selection, compare=False):
     with tempfile.TemporaryDirectory() as temporary:
         directory = Path(temporary)
@@ -61,7 +55,6 @@ def swap_clip(engine, source_bytes, target_bytes, selection, compare=False):
 def create_app(engine: InsightFaceEngine | None = None) -> FastAPI:
     app = FastAPI()
     app.state.engine = engine if engine is not None else InsightFaceEngine()
-    conversation = Conversation()
 
     def error(message: str) -> JSONResponse:
         return JSONResponse({"error": message}, status_code=400)
@@ -89,30 +82,7 @@ def create_app(engine: InsightFaceEngine | None = None) -> FastAPI:
             return error(str(exc))
 
     @app.post("/invocations")
-    def invoke(req: dict, request: Request):
-        if "message" in req:
-            session_id = request.headers.get("x-amzn-bedrock-agentcore-runtime-session-id")
-            message = req["message"]
-            if not session_id or not isinstance(message, str) or not message.strip() or len(message) > 2000:
-                return error("A runtime session and a message of up to 2000 characters are required")
-            try:
-                if set(req) == {"message", "source_face", "target_video"}:
-                    return conversation.start(
-                        session_id, message,
-                        parse_upload(req["source_face"], "source_face", MAX_SOURCE_BYTES),
-                        parse_upload(req["target_video"], "target_video", MAX_TARGET_BYTES),
-                        app.state.engine,
-                    )
-                if set(req) == {"message"}:
-                    return conversation.finish(
-                        session_id, message.strip(),
-                        lambda source, target, face_id: swap_clip(
-                            app.state.engine, source, target, parse_target_faces({"face_id": face_id})
-                        ),
-                    )
-                return error("Send both uploads on the first turn and only a message on the next")
-            except (FaceSwapError, ConversationError) as exc:
-                return error(str(exc))
+    def invoke(req: dict):
         if set(req) - {"source_face", "target_video", "target_faces", "compare"}:
             return error("invocations accepts only source_face, target_video, target_faces, and compare")
         compare = req.get("compare", False)

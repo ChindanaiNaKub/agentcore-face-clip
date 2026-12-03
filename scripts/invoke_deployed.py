@@ -10,7 +10,6 @@ import argparse
 import base64
 import json
 import sys
-import time
 import uuid
 from pathlib import Path
 
@@ -29,7 +28,6 @@ def main(argv: list[str] | None = None) -> int:
     modes = parser.add_mutually_exclusive_group(required=True)
     modes.add_argument("--all", action="store_true")
     modes.add_argument("--face-id")
-    modes.add_argument("--chat", action="store_true")
     parser.add_argument("--compare", action="store_true", help="request the side-by-side review clip")
     parser.add_argument("--profile", default=None)
     parser.add_argument("--region", default="ap-southeast-2")
@@ -73,37 +71,7 @@ def main(argv: list[str] | None = None) -> int:
                 raise RuntimeError(result.get("error", f"runtime returned HTTP {response['statusCode']}"))
             return result
 
-        if args.chat:
-            if args.compare:
-                parser.error("--compare is only supported with --all or --face-id")
-            print("Runtime session", session_id)
-            started = time.monotonic()
-            del payload["target_faces"]
-            payload["message"] = "Swap one person in this clip."
-            clarification = invoke(payload)
-            if clarification.get("status") != "choose_face":
-                raise RuntimeError("Runtime did not ask for a face selection")
-            print(clarification["message"])
-            candidates = clarification["candidates"]
-            args.out.parent.mkdir(parents=True, exist_ok=True)
-            labels = []
-            for candidate in candidates:
-                label = candidate["face_id"]
-                if not label.startswith("face_") or not label[5:].isdigit():
-                    raise RuntimeError("Runtime returned an invalid track label")
-                labels.append(label)
-                preview = args.out.with_name(f"{args.out.stem}-{label}.jpg")
-                preview.write_bytes(base64.b64decode(candidate["preview_jpeg_b64"], validate=True))
-                print(label, preview)
-            selected = input("Track ID: ").strip()
-            if selected not in labels:
-                raise RuntimeError("Choose one of the displayed track IDs")
-            result = invoke({"message": selected})
-            if result.get("selected_face_id") != selected:
-                raise RuntimeError("Runtime did not confirm the selected track")
-            print(f"Conversation completed in {time.monotonic() - started:.1f}s")
-        else:
-            result = invoke(payload)
+        result = invoke(payload)
         if not result.get("faces") or not result.get("clip_b64"):
             raise RuntimeError("runtime returned no faces or no clip")
         if not all(

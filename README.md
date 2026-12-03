@@ -18,7 +18,7 @@ Choose one of two target modes:
 5. ffmpeg writes H.264 MP4 and keeps target audio when present.
 6. FastAPI serves the pipeline. One lock serializes access to the shared CPU models.
 
-The swap model loads on the first swap request. Direct analysis and swap calls use local computer-vision models. The multi-turn demo uses OpenRouter for language-model inference.
+The swap model loads on the first swap request. All analysis and swap calls use local computer-vision models.
 
 ## Model license
 
@@ -179,20 +179,6 @@ uv run python scripts/invoke_deployed.py <runtime-arn> testdata/franklin.jpg TAR
 ```
 
 Add `--profile <profile>` for a named AWS profile. The script saves `out/deployed_swapped.mp4` by default. Use `--out` to change the path.
-
-### Multi-turn AgentCore demo
-
-Configure `OPENROUTER_MODEL` with an approved tool-capable model and `OPENROUTER_SECRET_ID` with the ARN of a Secrets Manager secret containing the raw API key. Grant the Runtime execution role `secretsmanager:GetSecretValue` on that secret. For local runs, the app also accepts `OPENROUTER_API_KEY` from the process environment.
-
-Use a short clip with two visible people:
-
-```bash
-uv run python scripts/invoke_deployed.py <runtime-arn> SOURCE.jpg SHORT_TWO_FACE_CLIP.mp4 --chat --endpoint <demo-endpoint>
-```
-
-Open the two labeled JPEG previews printed by the client, then enter the desired track ID. The client uses the same Runtime session for both calls and reports elapsed time. The model sees the request, tool definitions, and track labels. The application keeps the media in the Runtime session and returns the previews and output directly to the client.
-
-Enable AgentCore Observability with the [AWS container configuration](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-configure.html). In CloudWatch, look for `analyze_clip` and `swap_face` spans and match them using the `ncnx.session_id` attribute printed by the client. The spans include candidate count and the selected track ID.
 
 ## Demo results
 

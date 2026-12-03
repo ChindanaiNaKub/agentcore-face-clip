@@ -1,0 +1,31 @@
+{
+  "name": "ncnx",
+  "version": 2,
+  "managedBy": "CDK",
+  "runtimes": [
+    {
+      "name": "face_insert_agent",
+      "description": "Face insertion demo using InsightFace and ffmpeg",
+      "build": "Container",
+      "entrypoint": "main.py",
+      "codeLocation": "agent",
+      "dockerfile": "agent/Dockerfile",
+      "buildContextPath": ".",
+      "protocol": "HTTP",
+      "endpoints": {
+        "production": {
+          "version": 1
+        }
+      }
+    }
+  ],
+  "memories": [],
+  "knowledgeBases": [],
+  "credentials": [],
+  "evaluators": [],
+  "onlineEvalConfigs": [],
+  "agentCoreGateways": [],
+  "policyEngines": [],
+  "configBundles": [],
+  "harnesses": []
+}

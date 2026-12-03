@@ -1,0 +1,10 @@
+{
+  "targets": {
+    "default": {
+      "resources": {
+        "credentials": {}
+      },
+      "stackArn": "arn:aws:cloudformation:ap-southeast-2:637965527863:stack/AgentCore-ncnx-default/716f5610-eed6-11f1-9e0a-02fffe4622bf"
+    }
+  }
+}

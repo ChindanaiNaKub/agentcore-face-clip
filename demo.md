@@ -8,7 +8,7 @@ Inputs already prepared:
 - Full target clip: `testdata/downloads/lamine_yamal_reference.mp4` (8.3 s, 207 frames, 720x896, from TikTok)
 - Cloud target clip: `testdata/downloads/lamine_yamal_75f.mp4` (3 s, 75 frames)
 
-The frame cap is now 240, up from 20. The full clip runs locally. On AgentCore CPU the platform ends a synchronous request about 600 seconds in-flight (measured on a 207-frame run), so the cloud clip is trimmed to 75 frames, which finished in 445.8 seconds.
+The frame cap is now 240, up from 20. The full clip runs locally. On AgentCore CPU the cloud clip is trimmed to 75 frames, which finished in 656.5 seconds on the CLI-deployed runtime.
 
 ## Step 1: local face detection (4 min)
 
@@ -60,38 +60,37 @@ Verified results: 288 swaps in the first clip and 144 in the second, both 6 s si
 
 ## Step 3: confirm the AgentCore deployment (2 min)
 
-The runtime runs image `face-insert-agent:v1.2.0`, runtime version 3:
+The `agentcore/` project deploys the runtime. The endpoint serves runtime version 1:
 
-- Runtime ARN: `arn:aws:bedrock-agentcore:ap-southeast-2:637965527863:runtime/face_insert_agent-N0dANm4sMd`
-- Endpoint: `production`, live version 3, status `READY` when last checked
+- Runtime ARN: `arn:aws:bedrock-agentcore:ap-southeast-2:637965527863:runtime/ncnx_default_face_insert_agent-U1FWcu8wwr`
+- Endpoint: `production`, live version 1, status `READY` when last checked
 
 ```bash
-aws bedrock-agentcore-control get-agent-runtime-endpoint \
-  --agent-runtime-id face_insert_agent-N0dANm4sMd --endpoint-name production \
-  --region ap-southeast-2 \
-  --query '[status, liveVersion]'
+agentcore runtime endpoint get \
+  --id ncnx_default_face_insert_agent-U1FWcu8wwr --qualifier production \
+  --region ap-southeast-2 --json
 ```
 
-## Step 4: invoke the deployed runtime (8 min, billed)
+## Step 4: invoke the deployed runtime (11 min, billed)
 
 ```bash
 uv run python scripts/invoke_deployed.py \
-  arn:aws:bedrock-agentcore:ap-southeast-2:637965527863:runtime/face_insert_agent-N0dANm4sMd \
+  arn:aws:bedrock-agentcore:ap-southeast-2:637965527863:runtime/ncnx_default_face_insert_agent-U1FWcu8wwr \
   testdata/prab.jpeg testdata/downloads/lamine_yamal_75f.mp4 \
   --all --compare --region ap-southeast-2 --endpoint production \
   --out out/agentcore-demo/demo_prab_lamine_awsagentcoreruntime.mp4
 ```
 
-Verified result: PASS, 75 swapped frames, 445.8 s end to end, output at `out/agentcore-demo/demo_prab_lamine_awsagentcoreruntime.mp4`. Play it after the local full clip and let the team compare local and cloud quality.
+Verified on 2026-12-03 with the same request: PASS, 75 swapped frames, 656.5 s end to end, a 3.0 s 1440×896 H.264/AAC clip. The output of that check is at `out/agentcore-demo/verify_agentcore_cli.mp4`. Play it after the local full clip and let the team compare local and cloud quality.
 
-For a live cloud call that fits the demo, use the 20-frame clip `testdata/downloads/lamine_yamal_trim.mp4` (294 s measured on 2026-12-02). Run `aws login` first if the session has expired.
+For a live cloud call that fits the demo, use the 20-frame clip `testdata/downloads/lamine_yamal_trim.mp4` (292.9 s measured on 2026-12-03 on the CLI-deployed runtime). Run `aws login` first if the session has expired.
 
-Do not send the 207-frame clip to the cloud during the demo. The platform killed the session about 600 seconds in-flight and the client got a 502.
+Do not send the 207-frame clip to the cloud during the demo. It failed once when the platform ended the session about 600 seconds in-flight and the client got a 502. The 75-frame run completed with a 651-second span.
 
 ## Step 5: talking points
 
 - Detection and tracking use InsightFace `buffalo_l`. Insertion uses `inswapper_128.onnx`. No LLM is involved.
-- The frame cap was raised from 20 to 240 this session. The real cloud limit is the synchronous request wall at about 600 seconds, not the frame cap.
+- The frame cap is not the cloud limit. The synchronous request duration is: a 207-frame run failed near 600 seconds, and a 75-frame run took 651 seconds.
 - Track IDs are deterministic per video. `--face-id face_0001` swaps one person; `--all` swaps everyone.
 - The API mode is the same pipeline: `POST /analyze` then `POST /invocations`, base64 in and out.
 - A 207-frame clip takes about 581 s of processing on a fast local CPU. The ARM CPU runtime is slower, which is why the cloud clip is 75 frames.

@@ -11,3 +11,8 @@ out/
 testdata/prab.jpeg
 testdata/downloads/lamine_yamal_*.mp4
 testdata/downloads/tears_of_steel_4s.mp4
+
+# AgentCore CLI
+agentcore/.cli/*
+!agentcore/.cli/deployed-state.json
+agentcore/.cache/

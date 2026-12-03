@@ -22,9 +22,23 @@ done
 export INSIGHTFACE_ROOT="${INSIGHTFACE_ROOT:-$HOME/.cache/ncnx/insightface}"
 PY=.venv/bin/python
 SOURCE=testdata/prab.jpeg
-RUNTIME_ARN=arn:aws:bedrock-agentcore:ap-southeast-2:637965527863:runtime/face_insert_agent-N0dANm4sMd
+REGION=ap-southeast-2
+RUNTIME_NAME=ncnx_default_face_insert_agent
 
 [[ -x $PY ]] || { echo "missing $PY: run uv sync first" >&2; exit 1; }
+
+runtime_arn() {
+  command -v agentcore >/dev/null || { echo "missing agentcore: npm install -g @aws/agentcore" >&2; exit 1; }
+  agentcore runtime list --region "$REGION" --json |
+    "$PY" -c 'import json,sys; print(next((r["agentRuntimeArn"] for r in json.load(sys.stdin)["agentRuntimes"] if r["agentRuntimeName"] == sys.argv[1]), ""))' "$RUNTIME_NAME"
+}
+
+need_runtime() {
+  local arn
+  arn=$(runtime_arn)
+  [[ -n $arn ]] || { echo "runtime $RUNTIME_NAME not found: run agentcore deploy --region $REGION" >&2; exit 1; }
+  printf '%s' "$arn"
+}
 
 run() {
   printf '\n\033[1m==> %s\033[0m\n' "$*"
@@ -56,16 +70,19 @@ step_2b() {
 }
 
 step_3() {
-  run aws bedrock-agentcore-control get-agent-runtime-endpoint \
-    --agent-runtime-id face_insert_agent-N0dANm4sMd --endpoint-name production \
-    --region ap-southeast-2 --query '[status, liveVersion]'
+  local arn
+  arn=$(need_runtime)
+  run agentcore runtime endpoint get --id "${arn##*/}" --qualifier production --region "$REGION" --json
 }
 
 step_4() {
   have "$SOURCE" testdata/downloads/lamine_yamal_75f.mp4
-  run "$PY" scripts/invoke_deployed.py "$RUNTIME_ARN" "$SOURCE" \
+  local arn
+  arn=$(need_runtime)
+  # agentcore invoke sends the payload inline, so the clip goes through this script.
+  run "$PY" scripts/invoke_deployed.py "$arn" "$SOURCE" \
     testdata/downloads/lamine_yamal_75f.mp4 \
-    --all --compare --region ap-southeast-2 --endpoint production \
+    --all --compare --region "$REGION" --endpoint production \
     --out out/agentcore-demo/demo_prab_lamine_awsagentcoreruntime.mp4
 }
 
